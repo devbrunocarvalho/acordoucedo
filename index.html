@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111b21">
+<title>ACORDOU CEDO?</title>
+<style>
+/* =========================================================
+   ACORDOU CEDO? — estilos
+   ========================================================= */
+:root{
+  --bg:#0b141a; --panel:#111b21; --header:#1f2c34; --in:#202c33; --out:#005c4b;
+  --text:#e9edef; --muted:#8696a0; --accent:#00a884; --tick:#53bdeb;
+  --danger:#f15c6d; --warn:#ffb020;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#04080b;color:var(--text);overflow:hidden;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+
+#stage{height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 0%,#0d1a20,#04080b 70%)}
+#phone{position:relative;width:100%;max-width:460px;height:100%;max-height:960px;
+  display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+@media (min-width:520px) and (min-height:720px){
+  #phone{height:calc(100% - 28px);border-radius:30px;border:1px solid #22333c;
+    box-shadow:0 20px 80px rgba(0,0,0,.8),0 0 0 6px #0a1114}
+}
+
+/* ---------- barra de status + bateria/cronômetro ---------- */
+#statusbar{flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top,0px) + 6px) 14px 6px;background:var(--panel);font-size:13px;font-weight:600}
+.sb-right{display:flex;align-items:center;gap:8px}
+.sig{display:flex;align-items:flex-end;gap:2px;height:13px}
+.sig i{width:3px;background:#cfd8dc;border-radius:1px;display:block}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px}.sig i:nth-child(3){height:10px}.sig i:nth-child(4){height:13px}
+.bat-wrap{display:flex;align-items:center}
+#battery{position:relative;width:88px;height:26px;border:2px solid #cfd8dc;border-radius:8px;overflow:hidden;background:#0a1216}
+.bat-nub{width:4px;height:10px;background:#cfd8dc;border-radius:0 2px 2px 0;margin-left:1px}
+#batFill{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--accent);transition:width .35s linear,background .4s}
+#batTime{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+#battery.mid #batFill{background:var(--warn)}
+#battery.low #batFill{background:var(--danger)}
+#battery.crit{animation:batBlink .8s steps(2,end) infinite}
+#batPct{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+@keyframes batBlink{50%{border-color:var(--danger);box-shadow:0 0 10px var(--danger)}}
+
+/* ---------- cabeçalho do chat ---------- */
+#chatHeader{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--header);border-bottom:1px solid #0d171c}
+.hbtn{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-size:18px;color:#cfd8dc}
+.hbtn:active{background:rgba(255,255,255,.08)}
+.avatar{width:40px;height:40px;border-radius:50%;flex:none;overflow:hidden;background:#3b4a54}
+.hinfo{flex:1;min-width:0}
+.hname{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{font-size:12px;color:var(--muted);transition:color .2s}
+#status.typing{color:var(--accent)}
+#approach{flex:none;padding:6px 12px;background:#2a1418;color:#ffb3bc;font-size:13px;text-align:center;
+  border-bottom:1px solid #4a1f27;animation:slideDown .4s ease-out}
+#approach b{color:#fff}
+
+/* ---------- conversa ---------- */
+#chat{flex:1;overflow-y:auto;padding:10px 10px 14px;display:flex;flex-direction:column;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px),radial-gradient(rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:26px 26px,41px 41px;background-position:0 0,13px 17px;scroll-behavior:smooth}
+.date-chip{align-self:center;background:#182229;color:#a9b6bd;font-size:12px;padding:4px 10px;border-radius:8px;margin:4px 0 8px;text-transform:uppercase}
+.unk{align-self:center;max-width:92%;background:#182229;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:#c5d0d5;text-align:center}
+.unk b{color:#fff}
+.unk .acts{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.unk .acts button{color:var(--accent);font-weight:600;padding:6px 12px;border-radius:8px;background:#0e1a1f;font-size:13px}
+.row{display:flex;margin:2px 0;max-width:100%}
+.row.in{justify-content:flex-start}
+.row.out{justify-content:flex-end}
+.row.hasReact{margin-bottom:15px}
+.bubble{position:relative;max-width:82%;padding:6px 9px 5px;border-radius:9px;font-size:15px;line-height:1.35;
+  word-wrap:break-word;overflow-wrap:anywhere;animation:pop .22s ease-out;box-shadow:0 1px 1px rgba(0,0,0,.35)}
+.in .bubble{background:var(--in);border-top-left-radius:2px}
+.out .bubble{background:var(--out);border-top-right-radius:2px}
+.bubble::after{content:"";display:block;clear:both}
+.meta{float:right;margin:7px 0 -3px 10px;font-size:11px;color:rgba(233,237,239,.6);display:inline-flex;align-items:center;gap:3px}
+.ticks{display:inline-flex;color:#8696a0}
+.ticks.read{color:var(--tick)}
+.ticks svg{width:17px;height:11px}
+.react{position:absolute;bottom:-14px;left:8px;background:#1f2c34;border:2px solid var(--bg);border-radius:14px;
+  padding:0 5px;font-size:15px;line-height:20px;animation:reactPop .4s cubic-bezier(.2,1.6,.4,1)}
+.bubble.typing{display:flex;gap:4px;padding:11px 13px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#8696a0;animation:dot 1.1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.sys{align-self:center;background:#2b2412;color:#ffd279;font-size:12.5px;padding:6px 11px;border-radius:9px;
+  margin:8px auto;max-width:88%;text-align:center;animation:pop .25s ease-out;border:1px solid #4a3a14}
+.bubble.photo{padding:3px}
+.bubble.photo svg{display:block;width:250px;max-width:100%;height:auto;border-radius:7px}
+.bubble.photo .meta{position:absolute;right:9px;bottom:6px;float:none;margin:0;color:#fff;text-shadow:0 1px 2px #000}
+.bubble.loc{padding:3px;width:250px}
+.loc .map{height:104px;border-radius:7px;overflow:hidden;background:#16262b}
+.loc .map svg{width:100%;height:100%;display:block}
+.locinfo{display:flex;gap:8px;align-items:center;padding:7px 6px 2px;font-size:13px}
+.locinfo small{display:block;color:#aebac1;font-size:12px}
+.locinfo i{font-style:normal;color:#ff9aa6;font-weight:700}
+.bubble.loc .meta{float:right;margin:0 4px 2px 0}
+.pulse{animation:pulse 1.6s infinite}
+
+/* ---------- rodapé: escolhas ---------- */
+#bottom{flex:none;background:var(--panel);padding-bottom:env(safe-area-inset-bottom,0px)}
+#choices{border-top:1px solid #0d171c}
+.ctitle{font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;padding:8px 12px 0}
+#choiceList{display:grid;gap:7px;padding:7px 10px 11px;max-height:46vh;max-height:46dvh;overflow-y:auto}
+.choice{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#1b2a31;border:1px solid #2a3b44;
+  border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.3;opacity:0;animation:rise .3s ease-out forwards;transition:background .15s,transform .1s}
+.choice:hover{background:#22343d}
+.choice:active{transform:scale(.985);background:#2a404b}
+.choice .k{flex:none;width:20px;height:20px;border-radius:6px;background:#0e1a1f;color:var(--muted);font-size:12px;display:grid;place-items:center;margin-top:1px}
+.choice.action{background:#2a2412;border-color:#5b4716}
+#fakeInput{display:flex;align-items:center;gap:10px;padding:8px 10px 12px;color:var(--muted);font-size:20px}
+.fi-field{flex:1;background:#2a3942;border-radius:22px;padding:10px 14px;font-size:15px;color:#6f808a}
+
+/* ---------- overlays / avisos ---------- */
+#toast{position:absolute;left:50%;bottom:90px;transform:translate(-50%,20px);background:#233138;color:#e9edef;font-size:13px;
+  padding:9px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:84%;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#notif{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 44px);z-index:35;background:rgba(40,28,30,.96);
+  border:1px solid #7a2f3a;border-radius:14px;padding:10px 14px;font-size:13.5px;transform:translateY(-160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#notif.show{transform:none}
+#notif b{display:block;color:#ff8d9a;margin-bottom:2px}
+#flash{position:absolute;inset:0;z-index:36;display:grid;place-items:center;text-align:center;background:rgba(0,0,0,.72);opacity:0;pointer-events:none;transition:opacity .4s}
+#flash.show{opacity:1}
+#flash b{display:block;font-size:68px;font-weight:800;letter-spacing:.05em;color:#fff;text-shadow:0 0 30px #ff4d5e}
+#flash small{color:#ffb3bc;font-size:15px;letter-spacing:.15em;text-transform:uppercase}
+.overlay{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:26px 22px calc(26px + env(safe-area-inset-bottom,0px));text-align:center;overflow-y:auto;background:#050a0d;animation:fade .6s ease-out}
+.overlay>div{max-width:380px;width:100%;margin:auto}
+
+/* ---------- introdução ---------- */
+.title{font-size:clamp(34px,10.5vw,52px);font-weight:800;letter-spacing:.07em;line-height:1.05;color:#fff;animation:flick 6s infinite}
+.title span{color:var(--danger)}
+.sub{margin:10px 0 20px;color:var(--muted);font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+.intro-text{font-size:15px;line-height:1.5;color:#c9d3d8;margin-bottom:16px}
+.rules{list-style:none;text-align:left;font-size:14px;color:#aebac1;margin:0 0 18px;display:grid;gap:8px}
+.rules li{background:#0f1a20;border:1px solid #1a2a32;border-radius:10px;padding:9px 12px}
+.rules b{color:#fff}
+.switch{display:inline-flex;align-items:center;gap:8px;color:#aebac1;font-size:14px;margin-bottom:16px;cursor:pointer}
+.switch input{accent-color:var(--accent);width:18px;height:18px}
+.btn{display:inline-block;background:var(--accent);color:#04120e;font-weight:800;font-size:16px;letter-spacing:.06em;
+  padding:14px 34px;border-radius:30px;box-shadow:0 6px 24px rgba(0,168,132,.35);transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:#aebac1;box-shadow:none;border:1px solid #2a3b44;font-weight:600;margin-top:10px}
+.fine{margin-top:16px;font-size:11.5px;color:#5f717a;line-height:1.4}
+
+/* ---------- finais ---------- */
+.end-icon{font-size:64px;margin-bottom:6px}
+.end-title{font-size:clamp(28px,8vw,40px);font-weight:800;letter-spacing:.08em}
+.end-sub{margin:8px 0 18px;font-size:16px;color:#d3dce0}
+.end-lines{text-align:left;font-size:14.5px;line-height:1.55;color:#b9c5cb;display:grid;gap:10px;margin-bottom:18px}
+.end-stats{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--muted);margin-bottom:12px;flex-wrap:wrap}
+.end-stats b{display:block;font-size:18px;color:#fff}
+.dots{display:flex;gap:8px;justify-content:center;margin:6px 0 4px}
+.dot{width:12px;height:12px;border-radius:50%;background:#1d2b33;border:1px solid #2f424c}
+.dot.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px var(--accent)}
+.dots-label{font-size:12px;color:var(--muted);margin-bottom:16px}
+.end-capturado{background:radial-gradient(circle at 50% 30%,#3a0810,#0a0204 75%)}
+.end-capturado .end-title{color:#ff4d5e;animation:glitchTxt 2.4s infinite}
+.end-time{background:#000}
+.end-time .end-title{color:#fff;animation:knock 1.6s infinite}
+.end-safe{background:linear-gradient(180deg,#0b1d2a 0%,#2a4a52 55%,#e0a96d 130%)}
+.end-safe .end-title{color:#ffe2b3}
+.end-rescue{background:#060b14}
+.end-rescue::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(40,90,255,.35),transparent 40%,transparent 60%,rgba(255,40,60,.35));animation:lights .9s steps(2,end) infinite}
+.end-rescue .end-title{color:#9cc2ff}
+.overlay>div{position:relative}
+
+/* ---------- debug ---------- */
+#debug{position:absolute;right:6px;top:70px;z-index:60;background:rgba(0,0,0,.82);border:1px solid #444;border-radius:8px;
+  padding:6px 8px;font:11px/1.35 monospace;color:#9f9;max-width:210px}
+#debug button{background:#234;color:#fff;border-radius:5px;padding:2px 6px;margin:3px 3px 0 0;font-size:11px}
+
+/* ---------- efeitos de estado ---------- */
+#phone.buzz{animation:buzz .35s}
+#phone.glitch{animation:glitch .5s steps(2,end) 3}
+#phone.shake{animation:shake .5s 3}
+
+/* ---------- animações ---------- */
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+@keyframes reactPop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slideDown{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+@keyframes pulse{0%{transform:scale(1);opacity:1}100%{transform:scale(2.6);opacity:0}}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.4}94%{opacity:1}96%{opacity:.55}97%{opacity:1}}
+@keyframes buzz{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-4px,-2px)}}
+@keyframes glitch{0%{filter:none;transform:none}25%{filter:hue-rotate(90deg) contrast(1.6);transform:translateX(-5px)}50%{filter:invert(1);transform:translateX(6px)}75%{filter:saturate(3);transform:translateX(-3px)}100%{filter:none;transform:none}}
+@keyframes glitchTxt{0%,90%,100%{transform:none;text-shadow:none}92%{transform:translateX(-4px);text-shadow:3px 0 #0ff,-3px 0 #f0f}95%{transform:translateX(4px);text-shadow:-3px 0 #0ff,3px 0 #f0f}}
+@keyframes knock{0%,30%,100%{transform:none}8%{transform:scale(1.05)}18%{transform:scale(1.05)}}
+@keyframes lights{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="phone">
+
+    <!-- Barra de status: relógio fictício + sinal + BATERIA com o cronômetro dentro -->
+    <div id="statusbar">
+      <span id="clock">15:12</span>
+      <div class="sb-right">
+        <div class="sig" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="bat-wrap" title="Bateria = tempo restante">
+          <div id="battery" aria-label="Bateria e tempo restante">
+            <div id="batFill"></div>
+            <span id="batTime">10:00</span>
+          </div>
+          <span class="bat-nub"></span>
+        </div>
+        <span id="batPct">100%</span>
+      </div>
+    </div>
+
+    <!-- Cabeçalho do contato -->
+    <header id="chatHeader">
+      <button class="hbtn" id="backBtn" aria-label="Voltar">←</button>
+      <div class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="40" height="40"><rect width="40" height="40" fill="#3b4a54"/><circle cx="20" cy="15" r="7" fill="#aebac1"/><path d="M5 40c0-9 7-14 15-14s15 5 15 14z" fill="#aebac1"/></svg>
+      </div>
+      <div class="hinfo">
+        <div class="hname">Bruno Carvalho</div>
+        <div id="status">online</div>
+      </div>
+      <button class="hbtn" id="callBtn" aria-label="Chamada">📞</button>
+      <button class="hbtn" id="soundBtn" aria-label="Ativar ou desativar sons">🔊</button>
+    </header>
+
+    <div id="approach" hidden>📍 <b>Bruno</b> está a <b id="approachDist">–</b> de você</div>
+
+    <main id="chat" role="log" aria-live="polite"></main>
+
+    <footer id="bottom">
+      <div id="choices" hidden>
+        <div class="ctitle">Escolha sua resposta · teclas 1–4</div>
+        <div id="choiceList"></div>
+      </div>
+      <div id="fakeInput"><span>😊</span><div class="fi-field">Mensagem</div><span>📎</span><span>🎤</span></div>
+    </footer>
+
+    <div id="toast"></div>
+    <div id="notif"></div>
+    <div id="flash"></div>
+
+    <!-- Tela inicial -->
+    <section id="intro" class="overlay">
+      <div>
+        <h1 class="title">ACORDOU<br><span>CEDO?</span></h1>
+        <p class="sub">suspense psicológico</p>
+        <p class="intro-text">Um número desconhecido acabou de te mandar uma mensagem. Ele diz que te viu hoje de manhã.<br>E tem algo que você precisa saber sobre onde ele te viu.</p>
+        <ul class="rules">
+          <li>⏳ <b>A bateria é o seu tempo.</b> São 10 minutos até 0%.</li>
+          <li>💬 <b>Escolha o que responder.</b> Cada palavra conta.</li>
+          <li>👍 ❤️ 😨 <b>As reações de Bruno</b> mostram como ele recebeu sua resposta.</li>
+          <li>🌅 Aos <b>50%</b> de bateria, ele decide em que acreditar.</li>
+        </ul>
+        <label class="switch"><input type="checkbox" id="introSound" checked> Efeitos sonoros (fone recomendado)</label><br>
+        <button class="btn" id="startBtn">COMEÇAR</button>
+        <p class="fine">Obra de ficção. Pessoas, nomes e lugares são inventados. Contém tema de crime e suspense. Não é afiliado a nenhum aplicativo de mensagens real.</p>
+      </div>
+    </section>
+
+    <section id="ending" class="overlay" hidden></section>
+
+    <div id="debug" hidden></div>
+  </div>
+</div>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff;background:#000">Ative o JavaScript para jogar.</p></noscript>
+
+<script>
+(function () {
+'use strict';
+
+/* =========================================================
+   1. CONFIGURAÇÃO (fácil de ajustar)
+   ========================================================= */
+const TOTAL        = 600;   // duração total em segundos (10 min)
+const CHECKPOINT   = 300;   // quando restarem 5:00 Bruno decide se desiste
+const SUS_SAFE     = 4;     // desconfiança máxima para ser despistado aos 5:00
+const SUS_CAPTURE  = 10;    // desconfiança que causa captura imediata
+const SUS_MAX      = 12;
+const IDLE_P1      = 28;    // segundos sem responder até Bruno cobrar (fase 1)
+const IDLE_P2      = 18;    // idem na fase 2
+const CLOCK_START  = 15 * 60 + 12; // relógio fictício começa 15:12
+const DIST_START   = 4000;  // metros entre Bruno e você no início (zera junto com o tempo)
+const POLICE_ETA   = 110;   // segundos até a viatura chegar após ligar para o 190
+const POLICE_ETA_CAR = 75;  // se você viu o carro cinza, a polícia chega mais rápido
+const DEBUG = /[?&]debug\b/.test(location.search);
+
+/* =========================================================
+   2. UTILITÁRIOS
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const mmss = sec => { sec = Math.max(0, Math.ceil(sec)); return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60); };
+function distText(rem) {
+  const d = Math.max(0, rem / TOTAL * DIST_START);
+  if (d >= 1000) return (d / 1000).toFixed(1).replace('.', ',') + ' km';
+  return Math.round(d / 10) * 10 + ' m';
+}
+function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function loadSeen() { try { return JSON.parse(localStorage.getItem('acordouCedo_finais') || '[]'); } catch (e) { return []; } }
+function saveSeen(a) { try { localStorage.setItem('acordouCedo_finais', JSON.stringify(a)); } catch (e) {} }
+
+/* =========================================================
+   3. SOM (Web Audio, sem arquivos externos)
+   ========================================================= */
+const Sound = {
+  ctx: null, on: true,
+  init() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!this.ctx) this.ctx = new AC();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) {}
+  },
+  tone(freq, dur, type, vol, delay, slideTo) {
+    if (!this.on || !this.ctx) return;
+    try {
+      const t = this.ctx.currentTime + (delay || 0);
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.06, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  },
+  recv()  { this.tone(740, .09, 'sine', .07); this.tone(988, .15, 'sine', .07, .09); },
+  send()  { this.tone(520, .07, 'triangle', .06); this.tone(700, .08, 'triangle', .05, .06); },
+  react() { this.tone(880, .09, 'sine', .05); },
+  warn()  { [0, .2, .4].forEach(d => this.tone(980, .1, 'square', .035, d)); },
+  heart() { this.tone(62, .13, 'sine', .28); this.tone(55, .16, 'sine', .22, .17); },
+  knock() { [0, .38, .76].forEach(d => this.tone(95, .13, 'triangle', .35, d, 42)); },
+  sting() { this.tone(220, 1.3, 'sawtooth', .07, 0, 55); this.tone(233, 1.3, 'sawtooth', .05, 0, 58); },
+  relief(){ [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .6, 'sine', .06, i * .15)); },
+  siren() { for (let i = 0; i < 4; i++) { this.tone(700, .36, 'sine', .05, i * .72, 920); this.tone(920, .36, 'sine', .05, i * .72 + .36, 700); } }
+};
+
+/* =========================================================
+   4. ESTADO DO JOGO
+   ========================================================= */
+let S = null;       // estado da partida
+let RUN = 0;        // "token" de execução: incrementar cancela sequências em andamento
+let tickT = null;
+class Cancel extends Error {}
+const newRun = () => ++RUN;
+
+function newState() {
+  return {
+    mode: 'intro',      // intro | play | checkpoint | ending | over
+    phase: 1,           // 1 = antes dos 5:00, 2 = perseguição
+    startAt: null,
+    sus: 0,             // desconfiança de Bruno (0..12). >= 10 = captura
+    f: {},              // flags das escolhas (memória da história)
+    approach: false,
+    checkpointDone: false,
+    policeAt: null,     // instante (s decorridos) em que a viatura chega
+    witness: false,
+    fatal: null,        // captura pendente por escolha fatal
+    capKey: null,
+    stallI: 0, p2n: 0, nudges: 0, choicesMade: 0,
+    idleT: null, curNode: null, curChoices: null, typingEl: null,
+    locEls: [], shown: {}, lastBeat: -1, ending: null
+  };
+}
+const elapsed = () => (S && S.startAt !== null) ? (performance.now() - S.startAt) / 1000 : 0;
+const remaining = () => TOTAL - elapsed();
+function clockLabel() {
+  const m = CLOCK_START + Math.floor(elapsed() / 60);
+  return pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+}
+function fmt(t) {
+  const rem = Math.max(0, remaining());
+  return String(t)
+    .replace(/\{dist\}/g, distText(rem))
+    .replace(/\{bat\}/g, Math.ceil(rem / TOTAL * 100))
+    .replace(/\{time\}/g, mmss(rem))
+    .replace(/\{clock\}/g, clockLabel());
+}
+
+/* =========================================================
+   5. INTERFACE
+   ========================================================= */
+const TICK1 = '<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.8 5 9.3 11.5 1.8"/></svg>';
+const TICK2 = '<svg viewBox="0 0 18 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.8 5 9.3 11.5 1.8"/><path d="M7.5 8.6 8.2 9.3 14.7 1.8"/></svg>';
+
+const PHOTO_SVG = '<svg viewBox="0 0 240 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foto desfocada de alguém de moletom cinza perto de um lago">'
+ + '<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4f63"/><stop offset="1" stop-color="#a3b0a6"/></linearGradient>'
+ + '<filter id="blr"><feGaussianBlur stdDeviation="1.4"/></filter></defs>'
+ + '<rect width="240" height="170" fill="url(#skyg)"/>'
+ + '<g fill="#17231f"><ellipse cx="22" cy="78" rx="28" ry="40"/><ellipse cx="62" cy="86" rx="22" ry="32"/><ellipse cx="212" cy="76" rx="30" ry="42"/><ellipse cx="178" cy="88" rx="20" ry="30"/></g>'
+ + '<rect y="104" width="240" height="66" fill="#2b3a37"/>'
+ + '<path d="M0 118Q60 108 120 116T240 112V138H0Z" fill="#5a7776" opacity=".8"/>'
+ + '<g filter="url(#blr)"><circle cx="131" cy="86" r="7" fill="#c9a58a"/><path d="M118 130c0-18 6-34 13-34s13 16 13 34z" fill="#8a9097"/><path d="M123 84a8 8 0 0 1 16 0z" fill="#7a8087"/><circle cx="125" cy="88" r="1.6" fill="#fff"/><circle cx="137" cy="88" r="1.6" fill="#fff"/><rect x="123" y="128" width="7" height="16" fill="#1d2430"/><rect x="132" y="128" width="7" height="16" fill="#1d2430"/></g>'
+ + '<rect x="108" y="72" width="46" height="74" fill="none" stroke="#ff4d4d" stroke-width="1.6" stroke-dasharray="5 3"/>'
+ + '<text x="8" y="162" fill="#fff" font-size="9" font-family="monospace" opacity=".85">06:12 · Parque das Acácias</text></svg>';
+
+const MAP_SVG = '<svg viewBox="0 0 250 104" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">'
+ + '<rect width="250" height="104" fill="#16262b"/>'
+ + '<g stroke="#223a41" stroke-width="7" fill="none"><path d="M-10 70L90 55 160 78 270 40"/><path d="M60-10L84 55 70 120"/><path d="M180-10L170 78 190 120"/></g>'
+ + '<g stroke="#2d4b53" stroke-width="2" fill="none"><path d="M0 30H250M0 92H250M120 0V104M230 0V104"/></g>'
+ + '<path d="M20 90 90 56 160 78 125 48" stroke="#ff6b7d" stroke-width="2.5" fill="none" stroke-dasharray="5 4"/>'
+ + '<circle cx="125" cy="48" r="5" fill="#ff4d5e"/><circle class="pulse" cx="125" cy="48" r="5" fill="none" stroke="#ff4d5e" stroke-width="2" style="transform-origin:125px 48px;transform-box:fill-box"/>'
+ + '<circle cx="20" cy="90" r="4" fill="#53bdeb"/></svg>';
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+function notify(title, text) {
+  const n = $('notif'); n.innerHTML = '<b>' + esc(title) + '</b>' + esc(text); n.classList.add('show');
+  Sound.warn(); vibrate([120, 80, 120]);
+  setTimeout(() => n.classList.remove('show'), 3600);
+}
+function flashBig(big, small) {
+  const f = $('flash'); f.innerHTML = '<div><b>' + esc(big) + '</b><small>' + esc(small) + '</small></div>'; f.classList.add('show');
+  setTimeout(() => f.classList.remove('show'), 1700);
+}
+function scrollDown() { const c = $('chat'); c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' }); }
+function setStatus(txt, typing) { const s = $('status'); s.textContent = txt; s.classList.toggle('typing', !!typing); }
+
+function resetChatDOM() {
+  $('chat').innerHTML =
+    '<div class="date-chip">Hoje</div>' +
+    '<div class="unk">Este número <b>não está nos seus contatos</b>.<br>Não responda se não souber quem é.' +
+    '<div class="acts"><button data-act="block">BLOQUEAR</button><button data-act="add">ADICIONAR</button></div></div>';
+  $('approach').hidden = true;
+  $('notif').classList.remove('show'); $('flash').classList.remove('show');
+  const p = $('phone'); p.classList.remove('glitch', 'shake', 'buzz');
+  $('choices').hidden = true; $('fakeInput').hidden = false;
+  setStatus('online');
+}
+function addRow(cls, inner) {
+  const row = document.createElement('div');
+  row.className = 'row ' + cls; row.innerHTML = inner;
+  $('chat').appendChild(row); scrollDown();
+  return row;
+}
+function addSys(text) {
+  const d = document.createElement('div'); d.className = 'sys'; d.textContent = fmt(text);
+  $('chat').appendChild(d); scrollDown();
+}
+function addBruno(m) {
+  const t = clockLabel();
+  let row;
+  if (m.type === 'photo') {
+    row = addRow('in', '<div class="bubble photo">' + PHOTO_SVG + '<span class="meta">' + t + '</span></div>');
+  } else if (m.type === 'loc') {
+    row = addRow('in', '<div class="bubble loc"><div class="map">' + MAP_SVG + '</div>' +
+      '<div class="locinfo"><span>📍</span><div><b>Localização em tempo real</b><small>Bruno Carvalho · a <i class="locdist">' +
+      distText(Math.max(0, remaining())) + '</i></small></div></div><span class="meta">' + t + '</span></div>');
+    const li = row.querySelector('.locdist'); if (li) S.locEls.push(li);
+  } else {
+    row = addRow('in', '<div class="bubble"><span class="txt">' + esc(fmt(m.t)) + '</span><span class="meta">' + t + '</span></div>');
+  }
+  return row;
+}
+function addMe(text) {
+  return addRow('out', '<div class="bubble"><span class="txt">' + esc(text) + '</span><span class="meta">' + clockLabel() +
+    '<span class="ticks">' + TICK1 + '</span></span></div>');
+}
+function setTicks(row, st) {
+  const tk = row.querySelector('.ticks'); if (!tk) return;
+  tk.innerHTML = st === 'sent' ? TICK1 : TICK2;
+  tk.classList.toggle('read', st === 'read');
+}
+function addReaction(row, emoji) {
+  const b = row.querySelector('.bubble'); if (!b) return;
+  const r = document.createElement('span'); r.className = 'react'; r.textContent = emoji;
+  b.appendChild(r); row.classList.add('hasReact'); scrollDown();
+}
+function showTyping() {
+  if (S.typingEl) return;
+  const row = document.createElement('div'); row.className = 'row in';
+  row.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  $('chat').appendChild(row); S.typingEl = row; scrollDown();
+}
+function hideTyping() { if (S && S.typingEl) { S.typingEl.remove(); S.typingEl = null; } }
+function showApproach() { $('approach').hidden = false; }
+
+function renderChoices(list) {
+  const box = $('choiceList'); box.innerHTML = '';
+  list.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'choice' + (c.kind === 'action' ? ' action' : '');
+    b.style.animationDelay = (i * 70) + 'ms';
+    b.innerHTML = '<span class="k">' + (i + 1) + '</span><span class="ct">' + esc(c.t) + '</span>';
+    b.addEventListener('click', () => pick(c));
+    box.appendChild(b);
+  });
+  $('choices').hidden = false; $('fakeInput').hidden = true;
+  box.scrollTop = 0; scrollDown();
+}
+function hideChoices() { $('choices').hidden = true; $('fakeInput').hidden = false; }
+
+function updateHUD(rem) {
+  const pct = clamp(rem / TOTAL * 100, 0, 100);
+  $('batFill').style.width = pct + '%';
+  $('batTime').textContent = mmss(rem);
+  $('batPct').textContent = Math.ceil(pct) + '%';
+  const b = $('battery');
+  b.classList.toggle('mid', pct <= 50 && pct > 20);
+  b.classList.toggle('low', pct <= 20);
+  b.classList.toggle('crit', pct <= 10);
+  $('clock').textContent = clockLabel();
+  const d = distText(Math.max(0, rem));
+  if (S.approach) $('approachDist').textContent = d;
+  S.locEls.forEach(e => { e.textContent = d; });
+}
+
+/* =========================================================
+   6. MOTOR DA HISTÓRIA
+   ========================================================= */
+function wait(ms, id) {
+  return new Promise((res, rej) => setTimeout(() => (id === RUN ? res() : rej(new Cancel())), ms));
+}
+function quiet() { hideTyping(); setStatus('online'); }
+function interrupt() { RUN++; clearIdle(); quiet(); }
+
+async function brunoSay(list, id) {
+  for (const raw of list) {
+    if (!raw) continue;
+    const m = typeof raw === 'string' ? { t: raw } : raw;
+    if (m.type === 'sys') { await wait(500, id); addSys(m.t); await wait(700, id); continue; }
+    setStatus('digitando...', true); showTyping();
+    let dur;
+    if (m.type === 'ghost') dur = m.ms || 3200;
+    else if (m.type === 'photo' || m.type === 'loc') dur = 1500;
+    else dur = clamp(650 + fmt(m.t).length * 32, 900, 3300);
+    await wait(dur, id);
+    hideTyping();
+    if (m.type === 'ghost') { setStatus('online'); await wait(900, id); continue; }
+    addBruno(m); Sound.recv();
+    if (S.phase === 2) { vibrate(40); const p = $('phone'); p.classList.remove('buzz'); void p.offsetWidth; p.classList.add('buzz'); }
+    setStatus('online');
+    await wait(rand(380, 850), id);
+  }
+}
+
+async function playNode(nodeId) {
+  const id = newRun();
+  const node = NODES[nodeId];
+  if (!node) throw new Error('Nó inexistente: ' + nodeId);
+  S.curNode = nodeId; S.curChoices = null; hideChoices();
+  try {
+    if (node.enter) node.enter(S);
+    if (S.sus >= SUS_CAPTURE) { startCapture('suspicion'); return; }
+    const msgs = (typeof node.msgs === 'function' ? node.msgs(S) : node.msgs) || [];
+    await wait(node.lead || (msgs.length ? 900 : 600), id);
+    if (msgs.length) await brunoSay(msgs, id);
+    await wait(450, id);
+    presentChoices(node);
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+const CALL_190 = {
+  t: '📞 Ligar para o 190 (polícia)', kind: 'action', sus: 0,
+  label: '📞 Você se afasta da janela e liga para o 190.',
+  do(s) {
+    const eta = s.f.sawCar ? POLICE_ETA_CAR : (s.f.sawMan ? 100 : POLICE_ETA);
+    s.policeAt = elapsed() + eta;
+    s.witness = !!s.f.sawCar;
+    s.f.policeCalled = true;
+  },
+  after(s) {
+    const l = ['Atendente: “Fique em um lugar seguro e não abra a porta. Uma viatura está a caminho.”'];
+    if (s.f.sawCar) l.push('Você descreveu o carro cinza que viu no parque.');
+    if (s.policeAt >= TOTAL) l.push('Atendente: “A viatura mais próxima está longe. Pode demorar mais do que você tem.”');
+    return l;
+  }
+};
+
+function presentChoices(node) {
+  let list = (typeof node.choices === 'function' ? node.choices(S) : node.choices).slice();
+  if (node.police && S.phase === 2 && !S.policeAt) {
+    let idx = list.findIndex(c => c.drop);
+    if (idx < 0) { const ok = list.map((c, i) => (c.fatal ? -1 : i)).filter(i => i >= 0); idx = ok.length ? ok[ok.length - 1] : -1; }
+    if (idx >= 0) list[idx] = CALL_190;
+  }
+  S.curChoices = shuffle(list);
+  renderChoices(S.curChoices);
+  startIdle();
+}
+
+function resolveNext(c, node) {
+  let n = c.next || node.next;
+  if (typeof n === 'function') n = n(S);
+  if (n === 'STALL') n = nextStall();
+  return n;
+}
+function nextStall() {
+  const list = S.phase === 2 ? STALLS2 : STALLS1;
+  const id = list[S.stallI % list.length]; S.stallI++;
+  return id;
+}
+
+async function pick(c) {
+  if (!S || S.mode !== 'play' || !S.curChoices) return;
+  S.curChoices = null; clearIdle(); hideChoices();
+  const id = newRun(); quiet();
+  const node = NODES[S.curNode];
+  try {
+    S.choicesMade++;
+    const d = typeof c.sus === 'function' ? c.sus(S) : (c.sus || 0);
+    if (c.set) Object.assign(S.f, typeof c.set === 'function' ? c.set(S) : c.set);
+    S.sus = clamp(S.sus + d, 0, SUS_MAX);
+    if (c.fatal) S.fatal = c.fatal;
+
+    if (c.kind === 'action') {
+      await wait(250, id); addSys(c.label || c.t); Sound.send();
+      if (c.do) c.do(S);
+      if (c.after) { for (const line of c.after(S)) { await wait(900, id); addSys(line); } }
+      await wait(1100, id);
+    } else {
+      const row = addMe(c.t); Sound.send();
+      await wait(450, id); setTicks(row, 'delivered');
+      await wait(rand(550, 950), id); setTicks(row, 'read');
+      await wait(700, id);
+      addReaction(row, c.react || (d <= -1 ? '❤️' : d >= 2 ? '😨' : '👍')); Sound.react();
+      await wait(800, id);
+    }
+    if (c.fatal) { startCapture(c.fatal); return; }
+    if (S.sus >= SUS_CAPTURE) { startCapture('suspicion'); return; }
+    playNode(resolveNext(c, node));
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+/* ---- Bruno cobra resposta quando o jogador demora ---- */
+const NUDGES = ['Ainda aí?', 'Vi que você leu.', 'Não me deixa no vácuo.', 'Responde.', 'Estou esperando. Não sou paciente.', 'Cada segundo que você demora, eu penso mais.'];
+function startIdle() { clearIdle(); S.idleT = setTimeout(nudge, (S.phase === 2 ? IDLE_P2 : IDLE_P1) * 1000); }
+function clearIdle() { if (S && S.idleT) { clearTimeout(S.idleT); S.idleT = null; } }
+async function nudge() {
+  if (!S || S.mode !== 'play' || !S.curChoices) return;
+  const id = newRun();
+  try {
+    S.sus = clamp(S.sus + 1, 0, SUS_MAX);
+    await brunoSay([NUDGES[S.nudges++ % NUDGES.length]], id);
+    if (S.sus >= SUS_CAPTURE) { startCapture('suspicion'); return; }
+    startIdle();
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+/* ---- eventos controlados pelo relógio ---- */
+function pendingCapture() { return S.fatal || (S.sus >= SUS_CAPTURE ? 'suspicion' : null); }
+
+function tick() {
+  if (!S || S.mode === 'intro' || S.mode === 'over') return;
+  const el = elapsed(), rem = TOTAL - el;
+  updateHUD(rem);
+  if (DEBUG) debugRefresh();
+  if (S.mode !== 'play') return;
+
+  const pct = Math.ceil(rem / TOTAL * 100);
+  if (pct <= 20 && !S.shown[20]) { S.shown[20] = 1; notify('Bateria fraca', '20% restantes. Conecte o carregador.'); }
+  if (pct <= 10 && !S.shown[10]) { S.shown[10] = 1; notify('Bateria muito fraca', '10%. O aparelho vai desligar em breve.'); }
+  if (pct <= 5 && !S.shown[5]) { S.shown[5] = 1; notify('Bateria crítica', '5%. Algo está se aproximando da sua porta.'); }
+  if (rem <= 60 && rem > 0 && Math.floor(rem) !== S.lastBeat) { S.lastBeat = Math.floor(rem); if (S.lastBeat % 2 === 0) Sound.heart(); }
+
+  const pc = pendingCapture();
+  if (!S.checkpointDone && rem <= CHECKPOINT) {
+    S.checkpointDone = true;
+    if (pc) startCapture(pc); else doCheckpoint();
+    return;
+  }
+  if (S.policeAt && el >= S.policeAt && rem > 0) { if (pc) startCapture(pc); else doRescue(); return; }
+  if (rem <= 0) { if (pc) startCapture(pc); else doTimeout(); }
+}
+
+/* =========================================================
+   7. CHECKPOINT (5:00), CAPTURA, RESGATE E TEMPO ESGOTADO
+   ========================================================= */
+function survivalMsgs(s) {
+  const m = ['Tá.', 'Parei o carro. Fiquei olhando a conversa inteira.'];
+  if (s.f.empathy) m.push('Você me perguntou se eu estava bem. Faz anos que ninguém pergunta.');
+  else if (s.f.deesc) m.push('Você manteve a calma o tempo todo. Isso conta.');
+  else if (s.f.refusedAddr) m.push('Você não me deu o endereço. Isso conta.');
+  else m.push('Você não parece ter visto nada. Isso conta.');
+  m.push('Acho que errei de pessoa.', 'Desculpa o susto.', 'Mas se eu estiver errado...', 'a gente se vê. De manhã. Bem cedo.');
+  return m;
+}
+function failMsgs() {
+  return ['...', 'Não.', 'Eu não acredito em você.', 'Passei da padaria. Estou a {dist} da sua casa.', { type: 'loc' },
+    'Eu avisei que o tempo ia passar rápido.', 'Deixa a porta destrancada. Vai facilitar pra nós dois.'];
+}
+
+async function doCheckpoint() {
+  S.mode = 'checkpoint'; interrupt(); hideChoices();
+  const id = newRun();
+  flashBig('05:00', 'Metade da bateria'); Sound.warn(); vibrate([200, 100, 200]);
+  try {
+    await wait(1700, id);
+    if (S.sus <= SUS_SAFE) {
+      await brunoSay(survivalMsgs(S), id);
+      await wait(900, id);
+      addSys('Bruno saiu da conversa.');
+      setStatus('visto por último hoje às ' + clockLabel());
+      await wait(1500, id);
+      Sound.relief();
+      showEnding('despistado');
+    } else {
+      S.phase = 2; S.stallI = 0; S.sus = Math.min(S.sus, 5);
+      await brunoSay(failMsgs(), id);
+      S.mode = 'play';
+      playNode('p1');
+    }
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+const CAPTURES = {
+  address: {
+    sub: 'Você entregou o endereço.',
+    msgs: () => ['Obrigado.', 'Sabe o que é engraçado? Eu já estava na esquina.', 'Rua dos Ipês, 214. Portão azul. Estou vendo daqui.', 'Fica aí. Eu chego em dois minutos.', { type: 'sys', t: 'Bruno está a menos de 100 metros.' }],
+    lines: () => ['Ele sabia a rua e a cor do portão. Faltava confirmar o número. Você completou o endereço.', 'Nunca confirme onde mora para um desconhecido — mesmo que ele diga que é da polícia.']
+  },
+  door: {
+    sub: 'Você abriu a porta.',
+    msgs: () => ['Boa escolha.', 'Eu estava torcendo para você dizer isso.', 'Estou na porta. Pode abrir.', { type: 'sys', t: 'Três batidas lentas na porta.' }],
+    lines: () => ['A promessa de Bruno durou exatamente até a porta se abrir.', 'Diante de alguém assim, o único movimento seguro é para longe da porta — e para perto do telefone.']
+  },
+  street: {
+    sub: 'Você saiu para a rua.',
+    msgs: () => ['Sair?', 'Que bom. Eu estava com medo de ter que entrar.', 'Estou de carro, bem na frente do portão azul. Vem.', { type: 'sys', t: 'Um carro cinza acende os faróis na sua rua.' }],
+    lines: () => ['Ele estava mais perto do que o mapa dizia. “Resolver pessoalmente” era exatamente o que ele queria.', 'O carro cinza do parque estava ali o tempo todo.']
+  },
+  suspicion: {
+    sub: 'A desconfiança dele chegou ao limite.',
+    msgs: s => [(s.f.liar || s.f.lieAway || s.f.lieDog) ? 'Você mentiu demais pra mim.' : 'Chega de jogo.',
+      'Eu juntei tudo: o que você disse, o que escondeu, o que contradisse.', 'Não tem mais ninguém pra acreditar em você.', 'Vou parar de digitar.', 'Vou aí.',
+      { type: 'sys', t: 'Bruno está a caminho. Ele desligou a localização.' }],
+    lines: s => [(s.f.liar || s.f.denyPark) ? 'Suas versões não batiam. Ele guardou cada contradição.' : 'Cada resposta alimentou uma dúvida. Ele enxergou as brechas.',
+      'Quando Bruno para de perguntar, é porque já decidiu.']
+  }
+};
+
+async function startCapture(key) {
+  if (!S || S.mode === 'ending' || S.mode === 'over') return;
+  S.mode = 'ending'; S.capKey = key; interrupt(); hideChoices();
+  const id = newRun();
+  try {
+    await wait(700, id);
+    await brunoSay(CAPTURES[key].msgs(S), id);
+    await wait(900, id);
+    Sound.sting(); vibrate([250, 100, 400]);
+    $('phone').classList.add('glitch');
+    await wait(1700, id);
+    showEnding('capturado');
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+async function doRescue() {
+  S.mode = 'ending'; interrupt(); hideChoices();
+  const id = newRun();
+  Sound.siren(); vibrate([100, 60, 100, 60, 100]);
+  try {
+    await wait(600, id);
+    const m = [{ type: 'sys', t: '🚓 Sirenes na sua rua. Luzes azuis e vermelhas atravessam a cortina.' }, 'Essa sirene...', 'Você chamou a polícia?!'];
+    if (S.witness) m.push('O carro cinza... você viu o meu carro. Você anotou a placa, não foi?!');
+    m.push('Isso não acabou.', { type: 'sys', t: 'Bruno saiu da conversa.' });
+    await brunoSay(m, id);
+    await wait(1600, id);
+    showEnding(S.witness ? 'testemunha' : 'resgatado');
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+async function doTimeout() {
+  S.mode = 'ending'; interrupt(); hideChoices();
+  const id = newRun();
+  updateHUD(0); notify('Bateria esgotada', '0%. O aparelho vai desligar.');
+  try {
+    await wait(1200, id);
+    await brunoSay(['Abre a porta, cheguei na sua casa e te peguei!'], id);
+    Sound.knock(); vibrate([300, 120, 300, 120, 300]);
+    $('phone').classList.add('shake');
+    await wait(2300, id);
+    showEnding('tempo');
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+/* =========================================================
+   8. TELAS DE FINAL
+   ========================================================= */
+const ORDER = ['despistado', 'resgatado', 'testemunha', 'capturado', 'tempo'];
+const ENDINGS = {
+  despistado: {
+    cls: 'end-safe', icon: '🌅', title: 'DESPISTADO', sub: 'Você sobreviveu à manhã mais longa da sua vida.',
+    lines: s => [
+      'Quando a bateria chegou a 50%, Bruno parou de digitar. A localização dele ficou parada por um instante — e depois sumiu do mapa.',
+      s.f.empathy ? 'Perguntar se ele estava bem foi o que o desarmou.' : s.f.refusedAddr ? 'Recusar o endereço foi o que te salvou.' : 'Você sustentou sua história e não caiu em nenhuma armadilha.',
+      s.f.earlyDaily ? 'Mas você contou que corre todo dia às 6h. Amanhã, vale mudar o caminho — e avisar a polícia.' : 'À noite, o jornal falou do corpo no Parque das Acácias. Ninguém sabia o nome do suspeito. Você sabia. E guardou os prints.'
+    ]
+  },
+  resgatado: {
+    cls: 'end-rescue', icon: '🚓', title: 'RESGATADO', sub: 'As luzes azuis chegaram antes dele.',
+    lines: () => [
+      'Bruno foi abordado a duas quadras da sua casa, dentro de um carro, com o celular ainda aberto na conversa com você.',
+      'Cada mensagem dele virou prova. Você manteve a calma por tempo suficiente — e foi isso que bastou.',
+      'Ligar para o 190 cedo foi a decisão que decidiu tudo.'
+    ]
+  },
+  testemunha: {
+    cls: 'end-rescue', icon: '🔎', title: 'TESTEMUNHA-CHAVE', sub: 'O que você viu no parque o derrubou.',
+    lines: () => [
+      'A descrição do carro cinza que você deu ao 190 foi a peça que faltava. A viatura o encontrou antes que ele virasse a sua esquina.',
+      'A foto, as mensagens e o seu depoimento fecharam o caso: Marina não seria a última vítima.',
+      'Ser a única pessoa que “viu alguma coisa” era perigoso. Falar na hora certa, com a pessoa certa, foi o que te protegeu.'
+    ]
+  },
+  capturado: {
+    cls: 'end-capturado', icon: '⛔', title: 'CAPTURADO', sub: s => CAPTURES[s.capKey || 'suspicion'].sub,
+    lines: s => CAPTURES[s.capKey || 'suspicion'].lines(s).concat(['Tente de novo: cada resposta muda o que Bruno acredita.'])
+  },
+  tempo: {
+    cls: 'end-time', icon: '🔋', title: 'TEMPO ESGOTADO', sub: 'A bateria chegou a zero. Bruno chegou na sua casa.',
+    lines: s => {
+      const l = ['A tela apagou. Do outro lado da porta, três batidas lentas.', 'A última mensagem ficou congelada: “Abre a porta, cheguei na sua casa e te peguei!”'];
+      if (s.policeAt) l.push('Você ligou para o 190, mas a viatura chegou ' + Math.max(1, Math.round(s.policeAt - TOTAL)) + ' segundos tarde demais.');
+      else l.push('Você nunca pediu ajuda. O 190 estava a três toques de distância.');
+      return l;
+    }
+  }
+};
+
+function showEnding(key) {
+  S.mode = 'over'; S.ending = key; clearIdle(); hideChoices(); hideTyping();
+  const E = ENDINGS[key];
+  const val = v => (typeof v === 'function' ? v(S) : v);
+  const seen = loadSeen(); if (seen.indexOf(key) < 0) { seen.push(key); saveSeen(seen); }
+  const lines = val(E.lines).map(l => '<p>' + esc(l) + '</p>').join('');
+  const dots = ORDER.map(k => '<span class="dot ' + (seen.indexOf(k) >= 0 ? 'on' : '') + '" title="' + (seen.indexOf(k) >= 0 ? ENDINGS[k].title : '???') + '"></span>').join('');
+  const el = $('ending');
+  el.className = 'overlay ' + E.cls;
+  el.innerHTML = '<div>' +
+    '<div class="end-icon">' + E.icon + '</div>' +
+    '<h2 class="end-title">' + esc(E.title) + '</h2>' +
+    '<p class="end-sub">' + esc(val(E.sub)) + '</p>' +
+    '<div class="end-lines">' + lines + '</div>' +
+    '<div class="end-stats"><span><b>' + mmss(Math.min(TOTAL, elapsed())) + '</b>tempo jogado</span><span><b>' + S.choicesMade + '</b>escolhas</span><span><b>' + Math.min(S.sus, SUS_CAPTURE) + '/' + SUS_CAPTURE + '</b>desconfiança</span></div>' +
+    '<div class="dots">' + dots + '</div><div class="dots-label">Finais descobertos: ' + ORDER.filter(k => seen.indexOf(k) >= 0).length + ' de ' + ORDER.length + '</div>' +
+    '<button class="btn" id="againBtn">JOGAR NOVAMENTE</button><br>' +
+    '<button class="btn ghost" id="homeBtn">Voltar ao início</button></div>';
+  el.hidden = false;
+  $('againBtn').addEventListener('click', startGame);
+  $('homeBtn').addEventListener('click', () => { el.hidden = true; $('intro').hidden = false; S.mode = 'intro'; });
+}
+
+/* =========================================================
+   9. HISTÓRIA — nós, escolhas e consequências
+   Campos de cada escolha:
+     t     texto exibido ao jogador
+     sus   variação da desconfiança de Bruno (número ou função(s))
+     set   flags gravadas (objeto ou função(s))
+     next  próximo nó (padrão: node.next; 'STALL' = enrolação)
+     kind  'action' = ação (aparece como aviso, não como mensagem)
+     fatal chave de CAPTURES: captura imediata
+     drop  na fase 2, pode ser trocada pela opção "Ligar para o 190"
+   ========================================================= */
+const p2enter = s => { s.p2n++; if (s.p2n % 3 === 0) s.sus = clamp(s.sus + 1, 0, SUS_MAX); };
+const STALLS1 = ['st1', 'st2', 'st3', 'st4'];
+const STALLS2 = ['ps1', 'ps2', 'ps3', 'ps4', 'ps5'];
+
+const NODES = {
+
+/* ------------------- FASE 1: a conversa (0:00 – 5:00) ------------------- */
+n1: { lead: 2300, msgs: ['Te vi hoje de manhã.'], next: 'n2', choices: [
+  { t: 'Quem é você?', sus: 0, set: { first: 'who' } },
+  { t: 'Acho que você errou de número.', sus: -1, set: { first: 'wrong' } },
+  { t: 'Me viu onde?', sus: 0, set: { first: 'where' } },
+  { t: 'Você está me seguindo?', sus: 1, set: { first: 'follow' } }
+]},
+
+n2: { next: 'n3',
+  msgs: s => {
+    const open = {
+      who: ['Bruno. Bruno Carvalho.', 'Meu nome não vai te dizer nada. Mas o seu rosto me disse muita coisa.'],
+      wrong: ['Não errei de número.', 'Moletom cinza, fones brancos. Saindo do Parque das Acácias às 6h12.'],
+      where: ['No Parque das Acácias. Perto do lago.', 'Você passou correndo, de moletom cinza.'],
+      follow: ['Seguindo? Não.', 'Só estava no mesmo lugar que você: Parque das Acácias.']
+    }[s.f.first] || ['Eu vi você.'];
+    return open.concat(['Pouco depois que você saiu, encontraram uma pessoa morta lá.', 'Bem no lugar onde eu te vi.']);
+  },
+  choices: [
+    { t: 'Meu Deus... eu estava lá, mas não vi nada.', sus: 1, set: { admitPark: true } },
+    { t: 'Eu nem fui ao parque hoje.', sus: 0, set: { denyPark: true } },
+    { t: 'Que horror. Quem era a pessoa?', sus: 0, set: { askedVictim: true } },
+    { t: 'Vou ligar para a polícia agora.', sus: 2, set: { copsMention: true } }
+  ]},
+
+n3: { next: 'n4',
+  msgs: s => {
+    let a;
+    if (s.f.denyPark) a = ['Não foi?'];
+    else if (s.f.askedVictim) a = ['Uma mulher. Ainda não divulgaram o nome.', 'Mas eu estava lá. Tirei uma foto de longe.'];
+    else if (s.f.copsMention) a = ['Polícia? Claro. Ótima ideia.', 'Eles vão adorar ver isso.'];
+    else a = ['Eu sei que estava.', 'Tirei uma foto.'];
+    return a.concat([{ type: 'photo' }, '6h12. Saída da Rua dos Ipês.', 'Essa é você, né?']);
+  },
+  choices: [
+    { t: 'Era eu, sim. Mas eu só estava correndo.', sus: s => (s.f.denyPark ? 2 : 1), set: { admitPark: true, denyPark: false } },
+    { t: 'Não sou eu. Tem muita gente de moletom cinza.', sus: s => (s.f.admitPark ? 3 : 1), set: s => ({ denyPark: true, liar: !!s.f.admitPark }) },
+    { t: 'Por que você estava me fotografando?', sus: -1, set: { turned: true } },
+    { t: 'Apaga essa foto. Agora.', sus: 2, set: { demanded: true } }
+  ]},
+
+n4: { next: 'n5',
+  msgs: s => {
+    const a = s.f.turned ? ['Eu estava ali por acaso. Como você.'] : s.f.demanded ? ['Não vou apagar.'] : [];
+    return a.concat(['Então me diz uma coisa.', 'Quando você passou pelo lago... viu alguém?']);
+  },
+  choices: [
+    { t: 'Ninguém. Eu estava de fones, só passei correndo.', sus: s => (s.f.denyPark ? 2 : -1), set: { saidNobody: true } },
+    { t: 'Vi um carro cinza parado perto do lago.', sus: 3, set: { sawCar: true } },
+    { t: 'Vi um homem de longe, mas não lembro como ele era.', sus: 2, set: { sawMan: true } },
+    { t: 'Eu estava meio dormindo ainda. Acordei cedo demais hoje.', sus: -1, set: { foggy: true } }
+  ]},
+
+n5: { next: 'n6',
+  msgs: s => {
+    const a = s.f.sawCar ? ['Um carro cinza.', 'Que memória boa para quem só passou correndo.']
+      : s.f.sawMan ? ['Um homem.', 'E o que mais você lembra dele?']
+      : s.f.saidNobody ? ['De fones brancos, de fio. Eu notei.', 'Ninguém, então. Que conveniente.']
+      : ['Dormindo ainda...', 'Vou fingir que acredito.'];
+    return a.concat(['Você mora aqui perto, né?', 'Rua dos Ipês. Portão azul.']);
+  },
+  choices: [
+    { t: 'Como você sabe onde eu moro?!', sus: 1, set: { shocked: true } },
+    { t: 'Não. Moro longe de lá.', sus: 1, set: { lieHome: true } },
+    { t: 'Moro, sim. Por que isso importa?', sus: 2, set: { admitHome: true } },
+    { t: 'Não falo da minha vida com desconhecidos.', sus: 0, set: { firm: true } }
+  ]},
+
+n6: { next: 'n7',
+  msgs: s => (s.f.lieHome ? ['Longe, é? Interessante.'] : []).concat(['Eu sei mais coisas sobre você.', 'Por exemplo... o seu cachorro.', 'Um caramelo, né? Ele late pra todo mundo que passa no portão.']),
+  choices: [
+    { t: 'Eu não tenho cachorro.', sus: -1, set: { caughtBluff: true } },
+    { t: 'Tenho, sim. Ele está aqui do meu lado.', sus: 2, set: { lieDog: true } },
+    { t: 'Para de falar da minha casa!', sus: 1, set: { angry: true } },
+    { t: 'Você está me assustando. Vou te bloquear.', sus: 1, set: { blockThreat: true } }
+  ]},
+
+n7: { next: 'n8',
+  enter: s => { s.approach = true; showApproach(); },
+  msgs: s => {
+    const pre = s.f.caughtBluff ? ['Hm. Sem cachorro.', 'Boa. Eu só queria ver se você mentia.']
+      : s.f.lieDog ? ['Um cachorro do seu lado.', 'Você não tem cachorro nenhum.', 'Eu só queria ver se você mentia. E você mentiu.']
+      : s.f.angry ? ['Calma.', 'Quando alguém grita por causa de uma casa, é porque tem algo a esconder.']
+      : ['Bloquear?', 'Pode tentar. Não vai me impedir de passar aí.'];
+    return pre.concat(['Quer saber onde estou agora?', { type: 'loc' }, 'Estou a {dist} de você.', 'Vindo na sua direção.']);
+  },
+  choices: [
+    { t: 'Fica longe de mim. Eu não fiz nada.', sus: 2, set: { plead: true } },
+    { t: 'Você é da polícia? Então mostra o distintivo.', sus: -1, set: { claimsCop: true } },
+    { t: 'Não tenho nada a ver com isso. Cuida da sua vida.', sus: 1, set: { dismiss: true } },
+    { t: 'Então vem pra cá. Vamos conversar pessoalmente.', sus: 3, set: { invited: true } }
+  ]},
+
+n8: { next: 'n9',
+  msgs: s => s.f.invited ? ['Pessoalmente. Gosto disso.', 'Me manda seu endereço, então.']
+    : s.f.claimsCop ? ['Digamos que sim. Investigador.', 'Preciso confirmar seu endereço para o relatório.']
+    : ['Vamos facilitar.', 'Me confirma seu endereço. Só pra ter certeza de que é você.'],
+  choices: [
+    { t: 'Rua dos Ipês, 214. Portão azul.', sus: 0, fatal: 'address' },
+    { t: 'Não passo endereço por mensagem. Se for da polícia, venha com uma viatura.', sus: -1, set: { refusedAddr: true } },
+    { t: 'Você já sabe onde eu moro. Pra que perguntar?', sus: 1 },
+    { t: 'Manda o seu primeiro. Policial de verdade faz isso.', sus: 0, set: { demandedBack: true } }
+  ]},
+
+n9: { next: 'n10',
+  msgs: s => (s.f.refusedAddr ? ['Hm. Sensato.', 'Tudo bem. Eu acho o caminho sozinho.']
+    : s.f.demandedBack ? ['Avenida Brasil, 1000. Feliz agora?', 'Inventei agora. Mas o seu eu não precisei inventar.']
+    : ['Perguntei por educação.', 'Eu já sei, de qualquer jeito.']).concat(['Tem mais alguém em casa com você?']),
+  choices: [
+    { t: 'Tem. Meu pai é policial e está aqui comigo.', sus: -2, set: { lieFather: true } },
+    { t: 'Tem. Estou com uns amigos aqui.', sus: -1, set: { lieFriends: true } },
+    { t: 'Estou sozinho(a).', sus: 3, set: { alone: true } },
+    { t: 'Isso não é da sua conta.', sus: 1 }
+  ]},
+
+n10: { next: 'n11',
+  enter: s => { if (s.f.lieFather) s.sus = clamp(s.sus + 1, 0, SUS_MAX); },
+  msgs: s => s.f.lieFather ? ['Seu pai policial?', 'Que sorte a minha. Quero falar com ele.', 'Passa o telefone pra ele.']
+    : s.f.lieFriends ? ['Amigos... numa quarta-feira, às 15h?', 'Vou deixar passar. Por enquanto.']
+    : s.f.alone ? ['Sozinho(a).', 'Obrigado por me contar. Eu já suspeitava.']
+    : ['Tudo vira da minha conta depois de hoje.'],
+  choices: s => s.f.lieFather ? [
+    { t: 'Ele está no banho. Depois ele te liga.', sus: 2 },
+    { t: 'Ele não fala com estranhos. Mas eu falo, com calma.', sus: 0, set: { deesc: true } },
+    { t: 'Eu menti. Não tem ninguém aqui. Estou com medo.', sus: 1, set: { confessed: true, lieFather: false } },
+    { t: 'Calma, Bruno. Vamos conversar só nós dois.', sus: 1 }
+  ] : [
+    { t: 'Calma. Vamos conversar com calma.', sus: -1, set: { deesc: true } },
+    { t: 'Não tenho medo de você.', sus: 2, set: { brave: true } },
+    { t: 'O que você quer de mim, exatamente?', sus: 0, set: { askedWant: true } },
+    { t: 'Por favor... me deixa em paz.', sus: 1, set: { begged: true } }
+  ]},
+
+n11: { next: 'n12',
+  msgs: s => (s.f.deesc ? ['Calma. É assim que se fala, né?', 'Você é boa nisso.']
+    : s.f.brave ? ['Corajoso(a).', 'Isso passa rápido.']
+    : s.f.begged ? ['Gosto quando você pede.']
+    : s.f.confessed ? ['Obrigado pela verdade.', 'Poucas pessoas têm coragem.']
+    : ['Direto. Gosto.']).concat(['Quem estava no lago às 6h teria visto tudo.', 'Teria visto o que eu fiz... digo, o que aconteceu.']),
+  choices: [
+    { t: 'Você disse “o que eu fiz”. Foi você?', sus: 3, set: { caughtSlip: true } },
+    { t: 'Seja o que for, eu não vi nada. Juro.', sus: s => ((s.f.sawCar || s.f.sawMan) ? 2 : -1), set: { swore: true } },
+    { t: 'Posso contar o que eu vi, se prometer me deixar em paz.', sus: 2, set: { offered: true } },
+    { t: 'Você parece nervoso. Está tudo bem?', sus: -1, set: { empathy: true } }
+  ]},
+
+n12: { next: 'STALL',
+  msgs: s => (s.f.caughtSlip ? ['Todo mundo erra palavras.', 'Mas você presta atenção demais. Isso é perigoso.']
+    : s.f.empathy ? ['...', 'Ninguém me pergunta isso há muito tempo.']
+    : s.f.swore ? ['Jura?', 'Juramento é só uma palavra.']
+    : ['Prometer é fácil.', 'Você acha que eu sou ingênuo?']).concat(['Última pergunta, por enquanto.', 'Você sempre acorda cedo assim?']),
+  choices: [
+    { t: 'Quase nunca. Hoje foi exceção.', sus: 0, set: { earlyRare: true } },
+    { t: 'Todo dia. Corro às 6h.', sus: 2, set: { earlyDaily: true } },
+    { t: 'Hoje acordei tarde, na verdade.', sus: s => (s.f.admitPark ? 3 : 1) },
+    { t: 'Por que essa pergunta?', sus: 0 }
+  ]},
+
+/* ---- enrolação da fase 1 (para quem responde rápido e chega antes dos 5:00) ---- */
+st1: { next: 'STALL',
+  msgs: s => [{ type: 'ghost', ms: 3600 }, s.f.earlyDaily ? 'Todo dia, às 6h... Então amanhã eu posso te ver de novo.' : 'Desculpa. Fiquei olhando a sua rua no mapa.', 'Dá pra ouvir passarinho daí?'],
+  choices: [
+    { t: 'Dá. Está tudo calmo por aqui.', sus: 0 },
+    { t: 'Você está olhando a minha rua?!', sus: 2 },
+    { t: 'Não ouço nada. Estou de fones.', sus: 0 },
+    { t: 'Preciso ir. Minha mãe está me chamando.', sus: -1 }
+  ]},
+st2: { next: 'STALL',
+  msgs: () => ['Já saiu no portal: “Corpo de mulher é encontrado no Parque das Acácias”.', 'Ainda não falam de testemunhas.', 'Será que vão falar?'],
+  choices: [
+    { t: 'Se eu souber de algo, procuro a polícia.', sus: 2 },
+    { t: 'Que triste. Espero que descubram quem foi.', sus: 0 },
+    { t: 'Você parece saber bastante sobre o caso.', sus: 2 },
+    { t: 'Não vi nada. Pode ficar tranquilo.', sus: -1 }
+  ]},
+st3: { next: 'STALL',
+  msgs: () => ['Sua bateria está em {bat}%.', 'Eu consigo ver daqui.', 'Quando acabar... acabou a conversa.'],
+  choices: [
+    { t: 'Vou carregar o celular. Falamos depois.', sus: 1 },
+    { t: 'Pode desligar o seu, então.', sus: 1 },
+    { t: 'Quanto mais a gente conversa, mais claro fica que não sou quem você procura.', sus: -1 },
+    { t: 'A bateria é a menor das minhas preocupações.', sus: 0 }
+  ]},
+st4: { next: 'STALL',
+  msgs: () => ['Sabia que as câmeras do parque estão quebradas desde março?', 'Só eu tenho a foto.', 'Só eu... e você.'],
+  choices: [
+    { t: 'Então você é a única prova.', sus: 2 },
+    { t: 'Se eu não fiz nada, por que está me procurando?', sus: 1 },
+    { t: 'Apaga a foto e a gente esquece tudo isso.', sus: 0 },
+    { t: 'Ok. Eu não tenho nada a esconder.', sus: -1 }
+  ]},
+
+/* ------------------- FASE 2: a perseguição (5:00 – 0:00) ------------------- */
+p1: { next: 'p2', police: true, enter: p2enter, lead: 700, msgs: () => [],
+  choices: [
+    { t: '🔒 Trancar portas e janelas e apagar as luzes', kind: 'action', label: '🔒 Você tranca tudo e apaga as luzes da casa.', sus: -1, set: { locked: true } },
+    { t: 'Estou com medo. Por favor, só vai embora.', sus: 0, set: { begged: true } },
+    { t: 'Eu não vou abrir a porta. Nunca.', sus: 1, set: { refuseDoor: true }, drop: true },
+    { t: 'Calma, Bruno. Eu não quero problemas. Vamos resolver conversando.', sus: -1, set: { deesc: true } }
+  ]},
+p2: { next: 'p3', police: true, enter: p2enter,
+  msgs: s => (s.f.policeCalled ? ['Sumiu de novo.', 'O que você estava fazendo?', 'Eu odeio silêncio.']
+    : s.f.locked ? ['Apagou as luzes?', 'Boa tentativa.', 'Eu só preciso de uma janela mal fechada. Ou de alguém que abra.']
+    : s.f.refuseDoor ? ['“Nunca” é uma palavra forte.', 'Sabia que quase todo mundo abre?']
+    : s.f.begged ? ['Gosto de quando você pede.', 'Mas não muda nada. Estou a {dist}.']
+    : ['Calma é uma boa palavra.', 'Mas eu não estou calmo. Estou a {dist}.']),
+  choices: [
+    { t: 'Estou aqui. Só fiquei sem sinal por um instante.', sus: 0 },
+    { t: 'Você não consegue entrar. A casa está trancada e tem alarme.', sus: 1 },
+    { t: 'Sai daí, Bruno! Eu vou gritar pela janela!', sus: 3, drop: true },
+    { t: 'Bruno, o que você quer de verdade? Vamos conversar com calma.', sus: -1, set: { deesc: true } }
+  ]},
+p3: { next: 'p4', police: true, enter: p2enter,
+  msgs: s => ['Estou a {dist}.', { type: 'loc' }, 'Já consigo ver o seu bairro.',
+    s.f.locked ? 'A sala está escura. Mas a TV reflete na janela. Você está aí.' : 'A luz da sala está acesa. Você está aí.'],
+  choices: [
+    { t: 'Não estou em casa. Estou na casa de um amigo.', sus: s => (s.f.locked ? 3 : 1), set: { lieAway: true } },
+    { t: 'Por favor... eu não vi nada. Eu nem sei quem você é de verdade.', sus: 0 },
+    { t: 'A polícia já está a caminho. Você não vai chegar aqui.', sus: s => (s.policeAt ? 4 : 2), drop: true },
+    { t: 'Tudo bem. Vou sair e falar com você pessoalmente.', sus: 0, fatal: 'street' }
+  ]},
+p4: { next: 'p5', police: true, enter: p2enter,
+  msgs: s => (s.f.caughtSlip ? ['Você percebeu, né?', 'Percebeu na hora.'] : ['Quer saber quem era ela?']).concat(['Marina. Minha sócia.', 'Ela ia entregar tudo pra polícia. Documentos, extratos, tudo.', 'Ela falou demais. Igual você está falando.']),
+  choices: [
+    { t: 'Sinto muito. Isso deve ter sido horrível pra você.', sus: -2, set: { pity: true } },
+    { t: 'Você é um assassino.', sus: 4, drop: true },
+    { t: 'Eu não vou contar nada pra ninguém. Prometo.', sus: 1 },
+    { t: 'Ainda dá tempo de parar. Você pode ir embora agora.', sus: 0, set: { plea: true } }
+  ]},
+p5: { next: 'p6', police: true, enter: p2enter,
+  msgs: s => {
+    const eta = s.policeAt ? s.policeAt - elapsed() : null;
+    if (eta !== null && eta <= 50) return ['Espera.', 'Ouvi uma sirene.', 'Longe. Mas está vindo.', 'Você chamou eles?'];
+    return ['Vi uma cortina mexer na casa da frente.', 'Alguém está me olhando.', 'Se alguém me ver, você sabe o que acontece, né?'];
+  },
+  choices: [
+    { t: 'Não chamei ninguém. Deve ser uma ambulância.', sus: s => ((s.policeAt && s.policeAt - elapsed() <= 50) ? 2 : 0) },
+    { t: 'Chamei, sim. Eles vão chegar a qualquer momento. Vai embora.', sus: s => (s.policeAt ? 4 : 1), drop: true },
+    { t: 'Vai ver é pra você, Bruno. Fica quieto.', sus: 2 },
+    { t: 'Respira fundo. Vamos esperar passar. Eu fico aqui, conversando com você.', sus: -1, set: { stalled: true } }
+  ]},
+p6: { next: 'STALL', police: true, enter: p2enter,
+  msgs: () => ['Estou entrando na sua rua.', 'Dá pra ver o portão azul daqui.', 'Falta só {dist}.'],
+  choices: [
+    { t: 'Tá bom. Eu vou abrir a porta. Mas só se prometer que não vai me machucar.', sus: 0, fatal: 'door' },
+    { t: 'Eu não vou abrir. Mas posso te passar o contato do meu advogado.', sus: 1 },
+    { t: 'Eu não estou em casa e nunca estive. Vai embora.', sus: 3, drop: true },
+    { t: 'Bruno... pensa na Marina. Ela não ia querer isso.', sus: s => (s.f.pity ? -1 : 3) }
+  ]},
+
+/* ---- enrolação da fase 2 ---- */
+ps1: { next: 'STALL', police: true, enter: p2enter,
+  msgs: () => [{ type: 'ghost', ms: 3600 }, 'Estou escutando algo aí dentro.', 'É a TV? Ou é você respirando perto da porta?'],
+  choices: [
+    { t: 'É a TV. Estou no sofá.', sus: 0 },
+    { t: 'Não estou perto da porta. Estou no quarto, longe.', sus: -1 },
+    { t: 'Eu estou do lado da porta. Chega!', sus: 3, drop: true },
+    { t: 'Bruno, olha o tempo. Isso não vale a pena.', sus: 0 }
+  ]},
+ps2: { next: 'STALL', police: true, enter: p2enter,
+  msgs: () => ['Sua bateria está em {bat}%.', 'Quando acabar, eu paro de te mandar mensagem.', 'E começo a bater na porta.'],
+  choices: [
+    { t: 'Vou colocar pra carregar. A gente continua conversando.', sus: 0 },
+    { t: 'Você não bate em porta nenhuma.', sus: 2, drop: true },
+    { t: 'Não faz isso, Bruno. Por favor.', sus: 0 },
+    { t: 'Se a bateria acabar, a conversa acaba. Boa noite.', sus: 2 }
+  ]},
+ps3: { next: 'STALL', police: true, enter: p2enter,
+  msgs: () => ['Sabe o que eu aprendi hoje?', 'Que todo mundo acorda cedo um dia.', 'E depois não acorda mais.'],
+  choices: [
+    { t: 'Isso é uma ameaça?', sus: 2, drop: true },
+    { t: 'Você ainda pode escolher outra coisa hoje.', sus: -1, set: { plea: true } },
+    { t: '...', sus: 0, set: { silence: true } },
+    { t: 'Eu acordei cedo hoje por azar. Só isso.', sus: 0 }
+  ]},
+ps4: { next: 'STALL', police: true, enter: p2enter,
+  msgs: () => ['Sabe o que eu odeio?', 'Gente que ouve demais.', 'Você ouviu demais hoje, mesmo sem saber.'],
+  choices: [
+    { t: 'Eu não ouvi nada. Juro pela minha vida.', sus: 1 },
+    { t: 'Então me esquece. Eu também esqueço você.', sus: 0 },
+    { t: 'Você é doente, Bruno.', sus: 3, drop: true },
+    { t: 'Vamos respirar. Me conta o que aconteceu. Eu escuto.', sus: -1, set: { pity: true } }
+  ]},
+ps5: { next: 'STALL', police: true, enter: p2enter,
+  msgs: s => ['Um cachorro está latindo aí perto.', 'Será que é o seu?', s.f.lieDog ? 'Ah, é. Você mentiu: não tem cachorro nenhum.' : 'Ah, é. Você não tem cachorro.'],
+  choices: [
+    { t: 'É o do vizinho. Ele late pra todo mundo.', sus: 0 },
+    { t: 'Não deveria ter mentido antes. Me desculpa.', sus: -1 },
+    { t: 'Você está inventando coisas pra me assustar!', sus: 2, drop: true },
+    { t: 'Você me conhece tão bem... mas eu nem sei por quê.', sus: 1 }
+  ]}
+};
+
+/* =========================================================
+   10. CONTROLE DA PARTIDA
+   ========================================================= */
+function startGame() {
+  Sound.init();
+  if (S) clearIdle();
+  RUN++;
+  S = newState();
+  resetChatDOM();
+  $('intro').hidden = true; $('ending').hidden = true;
+  S.startAt = performance.now(); S.mode = 'play';
+  updateHUD(TOTAL);
+  if (tickT) clearInterval(tickT);
+  tickT = setInterval(tick, 200);
+  playNode('n1');
+}
+
+function toggleSound() {
+  Sound.on = !Sound.on; Sound.init();
+  $('soundBtn').textContent = Sound.on ? '🔊' : '🔇';
+  toast(Sound.on ? 'Som ativado' : 'Som desativado');
+}
+
+function debugRefresh() {
+  $('debug').firstChild.textContent = 'fase ' + S.phase + ' | nó ' + S.curNode + ' | sus ' + S.sus + ' | pol ' + (S.policeAt ? Math.round(S.policeAt) + 's' : '-') +
+    ' | t ' + Math.round(elapsed()) + 's\n' + Object.keys(S.f).filter(k => S.f[k]).join(', ');
+}
+function setupDebug() {
+  const d = $('debug'); d.hidden = false;
+  d.innerHTML = '<div style="white-space:pre-wrap"></div>' +
+    '<button id="dbg30">+30s</button><button id="dbg5">ir p/ 5:00</button><button id="dbg1">ir p/ 1:00</button><button id="dbgs">sus+1</button>';
+  $('dbg30').addEventListener('click', () => { S.startAt -= 30000; });
+  $('dbg5').addEventListener('click', () => { S.startAt = performance.now() - (TOTAL - CHECKPOINT - 2) * 1000; });
+  $('dbg1').addEventListener('click', () => { S.startAt = performance.now() - (TOTAL - 60) * 1000; });
+  $('dbgs').addEventListener('click', () => { S.sus = clamp(S.sus + 1, 0, SUS_MAX); });
+}
+
+function init() {
+  S = newState();
+  resetChatDOM();
+  $('startBtn').addEventListener('click', () => { Sound.on = !!$('introSound').checked; $('soundBtn').textContent = Sound.on ? '🔊' : '🔇'; startGame(); });
+  $('soundBtn').addEventListener('click', toggleSound);
+  $('backBtn').addEventListener('click', () => toast('Você não consegue sair da conversa. Ainda não.'));
+  $('callBtn').addEventListener('click', () => toast('A chamada não completa. Algo está errado com o sinal.'));
+  $('chat').addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (!b) return;
+    toast(b.getAttribute('data-act') === 'block' ? 'Não foi possível bloquear este número agora.' : 'Adicionar contato não está disponível.');
+  });
+  window.addEventListener('keydown', e => {
+    if (!S || S.mode !== 'play' || !S.curChoices) return;
+    const i = parseInt(e.key, 10) - 1;
+    if (i >= 0 && i < S.curChoices.length) pick(S.curChoices[i]);
+  });
+  if (DEBUG) setupDebug();
+  if (DEBUG || window.__TEST) {
+    window.__AC = { get S() { return S; }, pick: i => pick(S.curChoices[i]), NODES, STALLS1, STALLS2, ENDINGS, CAPTURES, startGame, TOTAL, CHECKPOINT, SUS_SAFE, SUS_CAPTURE, elapsed };
+  }
+}
+init();
+
+})();
+</script>
+</body>
+</html>
